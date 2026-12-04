@@ -284,27 +284,6 @@ button { cursor: pointer; border: none; background: none; }
   font-weight: 800;
 }
 
-.demo-preset-group {
-  display: none;
-  background: var(--cream-bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 2px;
-}
-
-.preset-chip {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 5px 9px;
-  border-radius: 7px;
-  color: var(--text-muted);
-}
-
-.preset-chip.active {
-  background: var(--forest-dark);
-  color: #ffffff;
-}
-
 .segmented-control {
   display: inline-flex;
   background: var(--cream-bg);
@@ -985,7 +964,6 @@ button { cursor: pointer; border: none; background: none; }
    ========================================================================== */
 
 @media (min-width: 768px) {
-  .demo-preset-group { display: inline-flex; }
   .six-metrics-grid { grid-template-columns: repeat(3, 1fr); }
   .checklist-columns-legend { display: grid; }
   .activity-dual-boxes { grid-template-columns: 1.25fr 1fr; }
@@ -1312,44 +1290,6 @@ button { cursor: pointer; border: none; background: none; }
   background: var(--sand-soft);
   border: 1.5px solid var(--sand-border);
   color: #7c3f05;
-}
-
-.roles-matrix-mini {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-
-@media (min-width: 640px) {
-  .roles-matrix-mini { grid-template-columns: 1fr 1fr; }
-}
-
-.role-col-card {
-  background: var(--cream-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-
-.role-col-card.admin-col {
-  background: var(--sand-soft);
-  border-color: var(--sand-border);
-}
-
-.role-col-card strong {
-  display: block;
-  font-size: 0.86rem;
-  color: var(--forest-dark);
-  margin-bottom: 6px;
-}
-
-.role-col-card ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.78rem;
-  color: var(--text-body);
 }
 
 .auth-role-hint {

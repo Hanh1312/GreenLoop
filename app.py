@@ -960,7 +960,8 @@ def api_logout():
         db.commit()
         db.close()
     resp = make_response(jsonify({"ok": True}), 200)
-    resp.delete_cookie(COOKIE_NAME)
+    is_https = bool(os.environ.get("VERCEL") or request.is_secure)
+    resp.delete_cookie(COOKIE_NAME, samesite="Lax", secure=is_https, httponly=True)
     return resp
 
 
@@ -1980,7 +1981,9 @@ def serve_manifest():
 
 @app.route("/sw.js")
 def serve_sw():
-    return send_from_directory(str(BASE_DIR), "sw.js", mimetype="application/javascript")
+    resp = send_from_directory(str(BASE_DIR), "sw.js", mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.route("/styles.css")
@@ -2004,7 +2007,9 @@ def serve_js():
 @app.route("/admin")
 @app.route("/trails/<path:subpath>")
 def serve_spa(subpath: str | None = None):
-    return send_from_directory(str(BASE_DIR), "index.html")
+    resp = send_from_directory(str(BASE_DIR), "index.html")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 # Safely initialize database on cold start (never crashes WSGI import on Vercel)

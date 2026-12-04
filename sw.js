@@ -1,10 +1,11 @@
-const CACHE_NAME = "greenloop-pwa-v1";
+const CACHE_NAME = "greenloop-pwa-v2";
 const SHELL_ASSETS = [
   "/",
   "/styles.css",
   "/app.js",
   "/logo.png",
   "/manifest.json",
+  "/public/background.jpg",
   "/public/icons/icon-192.png",
   "/public/icons/icon-512.png"
 ];

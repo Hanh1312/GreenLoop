@@ -527,8 +527,8 @@ button { cursor: pointer; border: none; background: none; }
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(125deg, rgba(16, 48, 33, 0.85) 0%, rgba(22, 74, 53, 0.54) 55%, rgba(16, 48, 33, 0.76) 100%),
-    url("https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1400&q=85") center/cover;
+    linear-gradient(125deg, rgba(16, 48, 33, 0.78) 0%, rgba(22, 74, 53, 0.44) 55%, rgba(16, 48, 33, 0.68) 100%),
+    url("/public/background.jpg") center 58%/cover no-repeat;
 }
 
 .home-hero-overlay {
@@ -996,7 +996,8 @@ button { cursor: pointer; border: none; background: none; }
   .timeline-track-line { display: block; }
   .timeline-nodes-grid { grid-template-columns: repeat(4, 1fr); }
   .stamp-spotlight-card { grid-template-columns: auto 1fr auto; }
-  .home-grid-below { grid-template-columns: 1.15fr 1fr; }
+  .home-grid-below { grid-template-columns: 1fr; }
+  .passport-kv-grid { grid-template-columns: repeat(4, 1fr); }
   .actions-layout-grid { grid-template-columns: 1.55fr 1fr; }
 }
 

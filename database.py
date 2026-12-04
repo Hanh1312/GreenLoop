@@ -12,23 +12,66 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
+import tempfile
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
 from seed_data import GREEN_ACTIONS_SEED, TRAILS_SEED
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "greenloop.db"
-UPLOADS_DIR = BASE_DIR / "uploads"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+DB_PATH = (Path(tempfile.gettempdir()) / "greenloop.db") if IS_VERCEL else (BASE_DIR / "greenloop.db")
+UPLOADS_DIR = (Path(tempfile.gettempdir()) / "uploads") if IS_VERCEL else (BASE_DIR / "uploads")
 
-DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
-IS_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
+
+def _load_database_url() -> tuple[str, str]:
+    """Read & sanitize PostgreSQL URL from common Vercel / Neon / Supabase env vars."""
+    for key in ("DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "NEON_DATABASE_URL", "DATABASE_URL_UNPOOLED"):
+        raw = (os.environ.get(key) or "").strip()
+        if not raw:
+            continue
+        # Handle accidental copy-paste of Neon CLI snippet: psql 'postgresql://...'
+        if raw.lower().startswith("psql "):
+            raw = raw[5:].strip()
+        if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ("'", '"'):
+            raw = raw[1:-1].strip()
+        if raw.startswith("postgres://"):
+            raw = "postgresql://" + raw[len("postgres://"):]
+        if raw.startswith("postgresql://"):
+            try:
+                parts = urllib.parse.urlsplit(raw)
+                qparams = [
+                    (k, v)
+                    for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+                    if k.lower() != "channel_binding"
+                ]
+                has_ssl = any(k.lower() == "sslmode" for k, _ in qparams)
+                if not has_ssl and parts.hostname and parts.hostname not in ("localhost", "127.0.0.1"):
+                    qparams.append(("sslmode", "require"))
+                clean_query = urllib.parse.urlencode(qparams)
+                raw = urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, clean_query, parts.fragment))
+            except Exception:
+                pass
+            return raw, key
+    return "", ""
+
+
+DATABASE_URL, DB_ENV_KEY = _load_database_url()
+IS_POSTGRES = bool(DATABASE_URL)
+DB_INITIALIZED = False
+DB_INIT_ERROR: str | None = None
 
 if IS_POSTGRES:
-    import psycopg2
-    import psycopg2.extras
+    try:
+        import psycopg2
+        import psycopg2.extras
+    except Exception as _pg_import_err:
+        DB_INIT_ERROR = f"psycopg2 import failed: {_pg_import_err}"
+        IS_POSTGRES = False
 
 
 def now_iso() -> str:
@@ -108,13 +151,21 @@ class DBConn:
 
 def get_db() -> DBConn:
     if IS_POSTGRES:
-        url = DATABASE_URL.replace("postgres://", "postgresql://", 1) if DATABASE_URL.startswith("postgres://") else DATABASE_URL
-        conn = psycopg2.connect(url)
+        conn = psycopg2.connect(DATABASE_URL, connect_timeout=10)
         return DBConn(conn, is_pg=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return DBConn(conn, is_pg=False)
+
+
+def sanitize_db_error(err: Exception | str | None) -> str | None:
+    if not err:
+        return None
+    msg = str(err)
+    msg = re.sub(r"postgres(?:ql)?://[^\s\"']+", "postgresql://***REDACTED***", msg)
+    return msg[:300]
 
 
 def _create_tables(db: DBConn) -> None:
@@ -526,3 +577,19 @@ def init_database() -> None:
 
     db.commit()
     db.close()
+
+    global DB_INITIALIZED, DB_INIT_ERROR
+    DB_INITIALIZED = True
+    DB_INIT_ERROR = None
+
+
+def ensure_db_initialized() -> bool:
+    global DB_INITIALIZED, DB_INIT_ERROR
+    if DB_INITIALIZED:
+        return True
+    try:
+        init_database()
+        return True
+    except Exception as exc:
+        DB_INIT_ERROR = sanitize_db_error(exc)
+        return False

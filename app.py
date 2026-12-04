@@ -36,22 +36,37 @@ from flask import (
     send_from_directory,
 )
 
+import database as db_mod
 from database import (
     BASE_DIR,
+    DB_ENV_KEY,
     DB_PATH,
     IS_POSTGRES,
+    IS_VERCEL,
     UPLOADS_DIR,
+    ensure_db_initialized,
     get_db,
     hash_otp,
     hash_password,
     init_database,
     now_iso,
+    sanitize_db_error,
     verify_password,
 )
 from seed_data import GREEN_ACTIONS_SEED, TRAILS_SEED
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # 12 MB upload limit
+
+
+@app.before_request
+def _ensure_db_before_api():
+    if request.path.startswith("/api/") and request.path not in ("/api/health", "/api/config"):
+        if not ensure_db_initialized():
+            return jsonify({
+                "error": "Không thể kết nối cơ sở dữ liệu đám mây. Vui lòng kiểm tra DATABASE_URL trên Vercel.",
+                "details": db_mod.DB_INIT_ERROR,
+            }), 503
 
 COOKIE_NAME = "gl_session_token"
 ALLOWED_IMAGE_EXTS = {"jpg", "jpeg", "png", "webp"}
@@ -789,8 +804,24 @@ def build_user_passport_data(db, user: dict[str, Any]) -> dict[str, Any]:
 # CONFIG & AUTHENTICATION + FORGOT PASSWORD OTP ROUTES
 # ==============================================================================
 
+@app.route("/api/health", methods=["GET"])
+def api_health():
+    db_ok = ensure_db_initialized()
+    return jsonify({
+        "ok": db_ok,
+        "is_vercel": IS_VERCEL,
+        "db_mode": "postgresql" if IS_POSTGRES else "sqlite",
+        "db_env_key": DB_ENV_KEY or None,
+        "db_initialized": db_mod.DB_INITIALIZED,
+        "db_error": db_mod.DB_INIT_ERROR,
+        "index_exists": (BASE_DIR / "index.html").exists(),
+        "tracklog_count": len(list(TRACKLOG_DIR.glob("*.gpx"))) if TRACKLOG_DIR.exists() else 0,
+    }), 200 if db_ok else 503
+
+
 @app.route("/api/config", methods=["GET"])
 def api_config():
+    ensure_db_initialized()
     public_url = (
         os.environ.get("PUBLIC_APP_URL")
         or os.environ.get("NEXT_PUBLIC_APP_URL")
@@ -800,6 +831,8 @@ def api_config():
     return jsonify({
         "public_app_url": public_url,
         "db_mode": "postgresql" if IS_POSTGRES else "sqlite",
+        "db_initialized": db_mod.DB_INITIALIZED,
+        "db_error": db_mod.DB_INIT_ERROR,
         "storage_mode": "supabase" if (os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY")) else "inline_or_local",
         "email_configured": bool(os.environ.get("RESEND_API_KEY") or (os.environ.get("SMTP_HOST") and os.environ.get("SMTP_USER"))),
     })
@@ -1974,8 +2007,8 @@ def serve_spa(subpath: str | None = None):
     return send_from_directory(str(BASE_DIR), "index.html")
 
 
-# Initialize database automatically on import (local, gunicorn, and Vercel cold start)
-init_database()
+# Safely initialize database on cold start (never crashes WSGI import on Vercel)
+ensure_db_initialized()
 
 
 if __name__ == "__main__":

@@ -3,7 +3,18 @@
   "builds": [
     {
       "src": "api/index.py",
-      "use": "@vercel/python"
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "index.html",
+          "styles.css",
+          "app.js",
+          "logo.png",
+          "manifest.json",
+          "sw.js",
+          "public/**"
+        ]
+      }
     }
   ],
   "routes": [

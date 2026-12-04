@@ -1,0 +1,25 @@
+{
+  "name": "GREENLOOP",
+  "short_name": "GREENLOOP",
+  "description": "Explore Green. Live Local. Digital Green Passport & Khánh Hòa Green Trails.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#123123",
+  "theme_color": "#123123",
+  "icons": [
+    {
+      "src": "/public/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/public/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

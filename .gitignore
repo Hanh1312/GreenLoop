@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+greenloop.db
+uploads/
+tempCodeRunnerFile.py

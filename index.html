@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GREENLOOP</title>
+
+  <!-- PWA Configuration -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#123123" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GREENLOOP" />
+  <link rel="icon" type="image/png" href="/public/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/public/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ====================================================================
+         LEFT GREENLOOP SIDEBAR
+         ==================================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="/logo.png" alt="GREENLOOP" class="sidebar-logo-img" />
+        <div class="brand-text">
+          <span class="brand-title">GREENLOOP</span>
+          <span class="brand-subtitle" data-i18n="brandSubtitle">Du lịch Xanh. Sống Bản địa.</span>
+        </div>
+        <button class="sidebar-close-mobile" id="closeSidebarBtn" aria-label="Close">✕</button>
+      </div>
+
+      <!-- PERSONAL PASSPORT MINI BADGE -->
+      <button class="passport-mini-card" id="openPassportQrBtn">
+        <div class="passport-mini-icon">🛂</div>
+        <div class="passport-mini-info">
+          <span class="passport-mini-label" data-i18n="lblPassportCard">HỘ CHIẾU XANH</span>
+          <span class="passport-mini-id" id="sidebarPassportId">—</span>
+        </div>
+        <span class="passport-mini-qr-pill">QR</span>
+      </button>
+
+      <!-- MAIN SIDEBAR NAVIGATION (Clear Role Separation) -->
+      <nav class="sidebar-nav" aria-label="GREENLOOP Navigation">
+        <button class="nav-item active" data-nav="home">
+          <span class="nav-ico">🏡</span>
+          <span class="nav-label" data-i18n="navHome">Trang chủ</span>
+        </button>
+
+        <button class="nav-item user-section-nav" data-nav="passport">
+          <span class="nav-ico">🛂</span>
+          <span class="nav-label" data-i18n="navPassport">Hộ chiếu của tôi</span>
+          <span class="nav-badge" id="navPassportPhotoBadge">0</span>
+        </button>
+
+        <button class="nav-item user-section-nav" data-nav="journey">
+          <span class="nav-ico">🗺️</span>
+          <span class="nav-label" data-i18n="navJourney">Hành trình xanh</span>
+          <span class="nav-badge" id="navJourneyBadge">0/4</span>
+        </button>
+
+        <button class="nav-item" data-nav="actions">
+          <span class="nav-ico">🍃</span>
+          <span class="nav-label" data-i18n="navActions">Hành động xanh</span>
+          <span class="nav-badge" id="navActionsBadge">0 GP</span>
+        </button>
+
+        <button class="nav-item" data-nav="trails">
+          <span class="nav-ico">⛰️</span>
+          <span class="nav-label" data-i18n="navTrails">Khám phá cung xanh</span>
+          <span class="nav-badge trails-pill">6</span>
+        </button>
+
+        <button class="nav-item user-section-nav" data-nav="rewards">
+          <span class="nav-ico">🎁</span>
+          <span class="nav-label" data-i18n="navRewards">Đổi thưởng</span>
+        </button>
+
+        <button class="nav-item" data-nav="impact">
+          <span class="nav-ico">🌍</span>
+          <span class="nav-label" data-i18n="navImpact">Tác động xanh</span>
+        </button>
+
+        <!-- ADMIN ONLY NAVIGATION -->
+        <div class="sidebar-divider admin-only hidden"></div>
+        <button class="nav-item admin-only hidden" data-nav="admin">
+          <span class="nav-ico">🛡️</span>
+          <span class="nav-label" data-i18n="navAdmin">Bảng quản trị</span>
+          <span class="nav-badge admin-badge" id="sidebarPendingBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="location-tag">
+          <span class="location-pin">📍</span>
+          <div>
+            <div class="location-city">Nha Trang</div>
+            <div class="location-province" data-i18n="locProvince">Khánh Hòa, Việt Nam</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         MAIN CONTENT WRAPPER
+         ==================================================================== -->
+    <div class="main-wrapper">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" id="openSidebarBtn" aria-label="Menu">☰</button>
+          <button class="topbar-scan-btn user-only-scan" id="topbarScanQrBtn">
+            <span>📷</span>
+            <span data-i18n="btnScanQr">Quét mã QR</span>
+          </button>
+          <button class="topbar-admin-pill admin-only hidden" data-nav="admin">
+            <span>🛡️</span>
+            <span data-i18n="adminModeShort">Chế độ Quản trị viên</span>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <!-- LANGUAGE SWITCHER VI | EN -->
+          <div class="segmented-control lang-switch" role="group" aria-label="Language">
+            <button class="seg-btn active" data-lang-select="vi">VI</button>
+            <button class="seg-btn" data-lang-select="en">EN</button>
+          </div>
+
+          <div class="header-points-pill user-section-nav" id="headerPointsPill">
+            <span>🌿</span>
+            <strong id="headerPointsValue">0</strong>
+            <span>GP</span>
+          </div>
+
+          <div id="headerAuthArea">
+            <button class="btn-outline-sm" id="openAuthModalBtn" data-i18n="btnLogin">Đăng nhập</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN SPA VIEWS -->
+      <main class="page-content">
+        <!-- ================================================================
+             VIEW 1: HOME
+             ================================================================ -->
+        <section class="page-view active" id="view-home">
+          <!-- CLEAR ROLE BANNER WHEN LOGGED IN -->
+          <div id="homeRoleBanner" class="role-info-banner hidden"></div>
+
+          <div class="home-hero-card">
+            <div class="home-hero-bg"></div>
+            <div class="home-hero-overlay">
+              <div class="hero-top-row">
+                <div>
+                  <div class="passport-badge-inline">
+                    <span class="status-dot"></span>
+                    <span id="homePassportBadgeText">GREENLOOP</span>
+                  </div>
+                  <h1 class="hero-greeting" id="homeGreetingText">Xin chào! 👋</h1>
+                  <p class="hero-subtitle" data-i18n="homeHeroSubtitle">Chào mừng đến với GREENLOOP — Hành trình du lịch xanh của bạn tại Khánh Hòa</p>
+                </div>
+                <button class="qr-glass-btn" id="heroQrBtn">📲 <span data-i18n="btnMyQr">Mã QR của tôi</span></button>
+              </div>
+
+              <div class="passport-score-card">
+                <div class="score-main">
+                  <div class="score-leaf-badge">🌿</div>
+                  <div>
+                    <div class="score-number-row">
+                      <span class="score-number" id="homePointsValue">0</span>
+                      <span class="score-unit">GP</span>
+                    </div>
+                    <div class="score-caption" data-i18n="lblGreenPoints">Điểm Xanh (GP)</div>
+                  </div>
+                </div>
+                <div class="score-divider"></div>
+                <div class="level-info">
+                  <div class="level-star-icon">⭐</div>
+                  <div>
+                    <div class="level-title" id="homeLevelName">—</div>
+                    <div class="level-sub" id="homeLevelNumber">—</div>
+                  </div>
+                </div>
+                <div class="progress-block">
+                  <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="homeProgressFill" style="width:0%"></div>
+                  </div>
+                  <div class="progress-meta">
+                    <span id="homeNextLevelText">—</span>
+                    <span id="homeProgressFraction">0 / 30 GP</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-bottom-bar">
+                <div class="handwritten-slogan" data-i18n="homeSlogan">Du lịch xanh hơn, Tạo khác biệt thật!</div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="primary-cta-btn" data-nav="passport">🛂 <span data-i18n="navPassport">Hộ chiếu của tôi</span></button>
+                  <button class="btn-cta-sand" data-nav="trails">⛰️ <span data-i18n="btnOpenTrails">Khám phá 6 địa điểm xanh</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="home-grid-below">
+            <div class="surface-card">
+              <div class="card-header-row">
+                <div>
+                  <span class="eyebrow" data-i18n="eyebrowProfile">HỒ SƠ CÁ NHÂN GREENLOOP</span>
+                  <h2 class="card-title" data-i18n="homeProfileCardTitle">Thông tin Du khách & Tiến độ</h2>
+                </div>
+                <button class="btn-text-link" data-nav="passport" data-i18n="btnOpenPassport">Mở Hộ chiếu →</button>
+              </div>
+              <div class="passport-kv-grid">
+                <div class="kv-box">
+                  <span class="kv-label" data-i18n="lblTraveler">Tên người dùng</span>
+                  <strong class="kv-val" id="kvTravelerName">—</strong>
+                </div>
+                <div class="kv-box">
+                  <span class="kv-label" data-i18n="lblUserCode">Mã định danh</span>
+                  <strong class="kv-val mono-id" id="kvPassportId">—</strong>
+                </div>
+                <div class="kv-box">
+                  <span class="kv-label" data-i18n="lblVerifiedActs">Hoạt động đã xác nhận</span>
+                  <strong class="kv-val" id="homeApprovedCount">0</strong>
+                </div>
+                <div class="kv-box">
+                  <span class="kv-label" data-i18n="lblPendingActs">Ảnh chờ xác nhận</span>
+                  <strong class="kv-val" id="homePendingCount">0</strong>
+                </div>
+              </div>
+              <div class="flywheel-strip">
+                <span class="flywheel-step active" data-i18n="fw1">1 DU LỊCH</span> →
+                <span class="flywheel-step active" data-i18n="fw2">2 TRẢI NGHIỆM</span> →
+                <span class="flywheel-step active" data-i18n="fw3">3 TÍCH ĐIỂM</span> →
+                <span class="flywheel-step" id="loopStepRedeem" data-i18n="fw4">4 ĐỔI QUÀ</span> →
+                <span class="flywheel-step" data-i18n="fw5">5 QUAY LẠI</span>
+              </div>
+            </div>
+
+            <!-- CLEAR ROLE PERMISSIONS CARD -->
+            <div class="surface-card">
+              <div class="card-header-row">
+                <div>
+                  <span class="eyebrow" data-i18n="eyebrowRoles">PHÂN QUYỀN HỆ THỐNG</span>
+                  <h2 class="card-title" data-i18n="rolesCompareTitle">Quyền hạn Người dùng & Quản trị viên</h2>
+                </div>
+              </div>
+              <div class="roles-matrix-mini">
+                <div class="role-col-card">
+                  <strong data-i18n="roleUsersTitle">🥾 Người dùng (Users)</strong>
+                  <ul>
+                    <li data-i18n="permU1">✓ Quét QR check-in / check-out địa điểm & hoạt động</li>
+                    <li data-i18n="permU2">✓ Mở Camera chụp ảnh check-in thực tế</li>
+                    <li data-i18n="permU3">✓ Xem Hộ chiếu, dấu mộc tròn & đổi thưởng GP</li>
+                    <li data-i18n="permU4">✕ Không thể tự tick duyệt hoặc vào Bảng quản trị</li>
+                  </ul>
+                </div>
+                <div class="role-col-card admin-col">
+                  <strong data-i18n="roleAdminTitle">🛡️ Quản trị viên (Admin)</strong>
+                  <ul>
+                    <li data-i18n="permA1">✓ Xem & phóng to toàn bộ ảnh minh chứng của Users</li>
+                    <li data-i18n="permA2">✓ Duyệt "Xác nhận đã tham gia" hoặc từ chối</li>
+                    <li data-i18n="permA3">✓ Thêm/Sửa/Xóa địa điểm, hoạt động & tạo mã QR</li>
+                    <li data-i18n="permA4">✕ Không chụp ảnh check-in hay đổi quà thay Users</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: MY PASSPORT (PROFILE + CHECK-IN PHOTO GALLERY + CIRCULAR STAMP)
+             ================================================================ -->
+        <section class="page-view" id="view-passport">
+          <div id="myPassportContainer"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: MY JOURNEY
+             ================================================================ -->
+        <section class="page-view" id="view-journey">
+          <div class="section-header-bar">
+            <div>
+              <span class="eyebrow" data-i18n="eyebrowJourney">DẤU CHÂN XANH GREENLOOP</span>
+              <h1 class="page-heading" data-i18n="navJourney">Hành trình xanh</h1>
+              <p class="page-subheading" data-i18n="journeySub">Các điểm đến và hoạt động đã được Quản trị viên xác nhận trên hành trình của bạn</p>
+            </div>
+            <button class="btn-outline-sm" id="openMapModalBtn">📍 <span data-i18n="btnRouteMap">Bản đồ tuyến Nha Trang</span></button>
+          </div>
+          <div class="surface-card timeline-route-card">
+            <div class="timeline-track-line"></div>
+            <div class="timeline-nodes-grid" id="journeyTimelineNodes"></div>
+          </div>
+          <div class="stamp-spotlight-card" id="journeyStampSpotlight"></div>
+          <div class="journey-cards-grid" id="journeyPhotoCardsGrid"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: GREEN ACTIONS (LIVE CAMERA CHECK-IN + QR + ADMIN VERIFICATION)
+             ================================================================ -->
+        <section class="page-view" id="view-actions">
+          <div class="section-header-bar">
+            <div>
+              <span class="eyebrow" data-i18n="eyebrowActions">HÀNH ĐỘNG NHỎ • TÁC ĐỘNG LỚN</span>
+              <h1 class="page-heading">🍃 <span data-i18n="navActions">Hành động xanh</span></h1>
+              <p class="page-subheading" data-i18n="actionsSub">Mở camera chụp ảnh check-in thực tế (hoặc quét QR tại điểm hoạt động). Khi Quản trị viên xác nhận, điểm GP sẽ tự động cộng và đóng dấu mộc vào Hộ chiếu.</p>
+            </div>
+            <button class="btn-cta-sand btn-sm user-only-scan" id="actionsScanQrBtn">📷 <span data-i18n="btnScanActionQr">Quét QR hoạt động</span></button>
+          </div>
+
+          <div class="actions-layout-grid">
+            <div class="surface-card">
+              <div class="checklist-columns-legend">
+                <span data-i18n="colLeftProof">📷 Ô 1: CHỤP ẢNH CHECK-IN (NGƯỜI DÙNG)</span>
+                <span data-i18n="colRightVerify">🛡️ Ô 2: TRẠNG THÁI XÁC NHẬN (QUẢN TRỊ VIÊN)</span>
+              </div>
+              <div id="greenActionsList" class="activity-checklist-stack"></div>
+            </div>
+
+            <div class="total-gp-banner-card">
+              <div style="font-size:2.2rem;">🌿</div>
+              <div style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--forest-mid);" data-i18n="lblTotalEarned">Tổng điểm đã xác nhận</div>
+              <div class="total-gp-number"><span id="actionsTotalPoints">0</span> GP</div>
+              <p class="muted-text" style="margin-bottom:14px;" data-i18n="actionsMotto">Chỉ những hoạt động được Quản trị viên xác nhận tham gia mới được cộng điểm GP.</p>
+              <div class="total-gp-breakdown">
+                <div class="breakdown-row"><span data-i18n="lblVerifiedCount">Đã xác nhận tham gia:</span><strong id="actionsCompletedRatio">0 / 5</strong></div>
+                <div class="breakdown-row"><span data-i18n="lblAvailableGp">Điểm khả dụng:</span><strong id="actionsAvailableBalance">0 GP</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: GREEN TRAILS (6 KHÁNH HÒA LOCATIONS — PURE BILINGUAL)
+             ================================================================ -->
+        <section class="page-view" id="view-trails">
+          <div class="trails-subnav-bar">
+            <div class="trails-subnav-pills">
+              <button class="trails-subtab active" data-trails-sub="overview">🌿 <span data-i18n="tabOverview">Giới thiệu</span></button>
+              <button class="trails-subtab" data-trails-sub="explore">⛰️ <span data-i18n="btnExploreTrails">Danh sách địa điểm</span> (6)</button>
+              <button class="trails-subtab user-only-scan" data-trails-sub="scan">📷 <span data-i18n="btnScanQr">Quét mã QR</span></button>
+              <button class="trails-subtab hidden" id="trailsDetailSubtab" data-trails-sub="detail">📍 <span data-i18n="tabLocationDetail">Chi tiết địa điểm</span></button>
+            </div>
+            <div id="trailsActiveUserChip"></div>
+          </div>
+
+          <!-- 5A. OVERVIEW -->
+          <div class="trails-subview active" id="trails-sub-overview">
+            <div class="gt-hero-banner">
+              <div class="gt-hero-overlay"></div>
+              <div class="gt-hero-content">
+                <div class="passport-badge-inline" data-i18n="gtBadge">🌿 GREENLOOP — KHÁNH HÒA</div>
+                <h1 class="gt-hero-title" data-i18n="gtHeroTitle">KHÁM PHÁ CUNG XANH</h1>
+                <p class="gt-hero-kicker" data-i18n="gtKicker">Khám phá • Chinh phục • Kết nối</p>
+                <h2 class="gt-hero-slogan" data-i18n="gtSlogan">Khám phá Khánh Hòa qua từng cung đường xanh.</h2>
+                <p class="gt-hero-desc" data-i18n="gtIntro">
+                  Trải nghiệm vẻ đẹp thiên nhiên Khánh Hòa qua 6 địa điểm được xác thực. Theo dõi bản đồ định vị trực tiếp, mở camera chụp ảnh check-in và nhận dấu mộc tròn GREENLOOP trong Hộ chiếu của bạn.
+                </p>
+                <div class="gt-hero-cta-row">
+                  <button class="btn-cta-primary" data-trails-sub="explore">🥾 <span data-i18n="btnExploreTrails">Danh sách địa điểm</span></button>
+                  <button class="btn-cta-sand user-only-scan" data-trails-sub="scan">📷 <span data-i18n="btnScanQr">Quét mã QR</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow" data-i18n="eyebrowKhanhHoa">6 ĐỊA ĐIỂM ĐÃ XÁC THỰC TẠI KHÁNH HÒA</span>
+                <h2 class="card-title" data-i18n="featuredLocationsTitle">Các địa điểm nổi bật</h2>
+              </div>
+              <button class="btn-text-link" data-trails-sub="explore" data-i18n="btnOpenFilter">Mở bộ lọc →</button>
+            </div>
+            <div class="trails-grid" id="gtOverviewTrailsGrid"></div>
+          </div>
+
+          <!-- 5B. EXPLORE -->
+          <div class="trails-subview" id="trails-sub-explore">
+            <div class="section-header-bar">
+              <div>
+                <span class="eyebrow" data-i18n="eyebrowKhanhHoa">6 ĐỊA ĐIỂM ĐÃ XÁC THỰC TẠI KHÁNH HÒA</span>
+                <h1 class="page-heading" data-i18n="exploreHeading">KHÁM PHÁ ĐỊA ĐIỂM</h1>
+                <p class="page-subheading" data-i18n="exploreSubtitle">Tìm chuyến phiêu lưu xanh tiếp theo của bạn tại Khánh Hòa.</p>
+              </div>
+            </div>
+
+            <div class="filter-panel">
+              <div class="search-box-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="search" id="trailSearchInput" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Tìm địa điểm... (Núi Cô Tiên, Núi Chín Khúc, Hòn Bà, Cực Đông...)" autocomplete="off" />
+              </div>
+              <div class="filter-groups">
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="lblDifficulty">Độ khó</span>
+                  <div class="chip-row" data-filter-group="difficulty">
+                    <button class="filter-chip active" data-value="All" data-i18n="fltAll">Tất cả</button>
+                    <button class="filter-chip" data-value="Easy" data-i18n="diffEasy">Dễ</button>
+                    <button class="filter-chip" data-value="Moderate" data-i18n="diffModerate">Trung bình</button>
+                    <button class="filter-chip" data-value="Hard" data-i18n="diffHard">Khó</button>
+                  </div>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="lblDuration">Thời gian</span>
+                  <div class="chip-row" data-filter-group="duration">
+                    <button class="filter-chip active" data-value="All" data-i18n="fltAll">Tất cả</button>
+                    <button class="filter-chip" data-value="Under 2 hours" data-i18n="durShort">Dưới 2 giờ</button>
+                    <button class="filter-chip" data-value="2–4 hours" data-i18n="durMed">2–4 giờ</button>
+                    <button class="filter-chip" data-value="Over 4 hours" data-i18n="durLong">Trên 4 giờ</button>
+                  </div>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-label" data-i18n="lblTrailType">Loại hình</span>
+                  <div class="chip-row" data-filter-group="type">
+                    <button class="filter-chip active" data-value="All" data-i18n="fltAll">Tất cả</button>
+                    <button class="filter-chip" data-value="Mountain" data-i18n="typeMountain">Núi</button>
+                    <button class="filter-chip" data-value="Forest" data-i18n="typeForest">Rừng</button>
+                    <button class="filter-chip" data-value="Coastal" data-i18n="typeCoastal">Ven biển</button>
+                    <button class="filter-chip" data-value="Cultural" data-i18n="typeCultural">Văn hóa</button>
+                  </div>
+                </div>
+              </div>
+              <div class="filter-footer">
+                <span id="exploreResultCount">6</span>
+                <button class="btn-text-link" id="resetFiltersBtn" data-i18n="btnResetFilter">Đặt lại bộ lọc</button>
+              </div>
+            </div>
+            <div class="trails-grid" id="exploreTrailsGrid"></div>
+          </div>
+
+          <!-- 5C. LOCATION DETAIL -->
+          <div class="trails-subview" id="trails-sub-detail">
+            <div class="detail-top-nav">
+              <button class="btn-outline-sm" data-trails-sub="explore">← <span data-i18n="btnBackExplore">Quay lại danh sách</span></button>
+              <div id="detailSessionBadge"></div>
+            </div>
+            <div id="trailDetailContainer"></div>
+          </div>
+
+          <!-- 5D. SCAN QR WITH STRICT VALIDATION & 3-STEP TRANSITION -->
+          <div class="trails-subview" id="trails-sub-scan">
+            <div class="scan-wrapper">
+              <div class="section-header-bar" style="justify-content:center; text-align:center;">
+                <div>
+                  <span class="eyebrow" data-i18n="eyebrowQrScan">XÁC THỰC MÃ QR GREENLOOP</span>
+                  <h1 class="page-heading" style="justify-content:center;">📷 <span data-i18n="btnScanQr">Quét mã QR</span></h1>
+                  <p class="page-subheading" data-i18n="scanSubtitle">Hệ thống chỉ chấp nhận mã QR hợp lệ của GREENLOOP. Nếu không phải mã QR hoặc mã sai định dạng, hệ thống sẽ báo lỗi và không chuyển bước.</p>
+                </div>
+              </div>
+
+              <!-- 3-STEP QR VALIDATION STEPPER -->
+              <div class="qr-steps-bar" id="qrStepsBar">
+                <div class="qr-step active" id="qrStep1"><span>1</span><small data-i18n="qrStep1">Quét mã QR</small></div>
+                <div class="qr-step-line"></div>
+                <div class="qr-step" id="qrStep2"><span>2</span><small data-i18n="qrStep2">Kiểm tra hợp lệ</small></div>
+                <div class="qr-step-line"></div>
+                <div class="qr-step" id="qrStep3"><span>3</span><small data-i18n="qrStep3">Chuyển trạng thái</small></div>
+              </div>
+
+              <!-- STRICT ERROR BANNER WHEN NON-QR OR INVALID QR DETECTED -->
+              <div id="scanErrorBanner" class="scan-error-box hidden">
+                <div class="scan-error-title" id="scanErrorTitle">❌ Mã QR không hợp lệ!</div>
+                <p id="scanErrorDetail"></p>
+                <button type="button" class="btn-outline-sm" id="scanRetryAfterErrorBtn" data-i18n="btnRetryScan">🔄 Quét lại mã QR khác</button>
+              </div>
+
+              <div id="scanCameraCard" class="surface-card">
+                <div id="qrReaderMount" class="qr-reader-mount" data-i18n="scanHintBox">Nhấn "Bật Camera quét QR" hoặc chọn ảnh mã QR từ máy</div>
+                <div class="scan-controls-row">
+                  <button class="btn-cta-primary btn-sm" id="startCameraScanBtn">🎥 <span data-i18n="btnStartCamera">Bật Camera quét QR</span></button>
+                  <button class="btn-outline-sm hidden" id="stopCameraScanBtn">⏹ <span data-i18n="btnStopCamera">Dừng Camera</span></button>
+                  <label class="btn-outline-sm" style="cursor:pointer;">
+                    🖼️ <span data-i18n="btnPickQrImage">Chọn ảnh QR từ máy</span>
+                    <input type="file" id="qrImageFileInput" accept="image/*" hidden />
+                  </label>
+                </div>
+                <div class="scan-manual-divider"><span data-i18n="orEnterToken">hoặc nhập mã QR GREENLOOP thủ công</span></div>
+                <form id="manualQrForm" class="manual-qr-form">
+                  <input type="text" id="manualQrTokenInput" data-i18n-placeholder="phManualQr" placeholder="Nhập mã QR (VD: GL-IN-NUICOTIEN)" />
+                  <button type="submit" class="btn-cta-sand btn-sm" data-i18n="btnConfirm">Xác nhận</button>
+                </form>
+                <div class="quick-qr-presets" id="quickQrPresets"></div>
+              </div>
+
+              <div id="scanResultContainer" class="hidden"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: REWARDS
+             ================================================================ -->
+        <section class="page-view" id="view-rewards">
+          <div class="section-header-bar">
+            <div>
+              <span class="eyebrow" data-i18n="eyebrowRewards">ƯU ĐÃI ĐỐI TÁC ĐỊA PHƯƠNG</span>
+              <h1 class="page-heading">🎁 <span data-i18n="navRewards">Đổi thưởng</span></h1>
+              <p class="page-subheading" data-i18n="rewardsSub">Sử dụng Điểm Xanh tích lũy để đổi phiếu ưu đãi và quà địa phương tại Nha Trang</p>
+            </div>
+            <div class="rewards-points-banner">
+              <span>⭐</span>
+              <div>
+                <small style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-muted);" data-i18n="lblAvailableGp">ĐIỂM KHẢ DỤNG</small>
+                <strong style="font-size:1.3rem; color:var(--forest-dark);"><span id="rewardsPointsValue">0</span> GP</strong>
+              </div>
+            </div>
+          </div>
+          <div class="rewards-cards-grid" id="rewardsCatalogGrid"></div>
+          <div class="surface-card" style="margin-top:20px;">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow" data-i18n="eyebrowMyVouchers">ƯU ĐÃI ĐÃ ĐỔI</span>
+                <h2 class="card-title" data-i18n="myVouchersTitle">Phiếu ưu đãi của tôi</h2>
+              </div>
+              <span class="loop-pill" data-i18n="loopBanner">DU LỊCH → TRẢI NGHIỆM → TÍCH ĐIỂM → ĐỔI QUÀ → QUAY LẠI</span>
+            </div>
+            <div id="redeemedRewardsList" class="redeemed-list"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: MY IMPACT
+             ================================================================ -->
+        <section class="page-view" id="view-impact">
+          <div class="section-header-bar">
+            <div>
+              <span class="eyebrow" data-i18n="eyebrowImpact">ĐO LƯỜNG TÁC ĐỘNG BỀN VỮNG</span>
+              <h1 class="page-heading">🌍 <span data-i18n="navImpact">Tác động xanh</span></h1>
+              <p class="page-subheading" data-i18n="impactSub">Số liệu tác động thực tế từ các hoạt động đã được Quản trị viên xác nhận</p>
+            </div>
+            <div class="impact-scope-tabs">
+              <button class="scope-tab active" data-impact-scope="personal" data-i18n="tabPersonalImpact">🌱 Cá nhân</button>
+              <button class="scope-tab" data-impact-scope="community" data-i18n="tabCommunityImpact">📊 Cộng đồng (1 tháng)</button>
+            </div>
+          </div>
+
+          <div id="personalImpactPanel" class="impact-panel active">
+            <div class="impact-metrics-grid">
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🌱</div>
+                <div class="impact-stat-value" id="impactPersonalActivities">0</div>
+                <div class="impact-stat-label" data-i18n="lblVerifiedActs">Hoạt động đã xác nhận</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">♻️</div>
+                <div class="impact-stat-value"><span id="impactPersonalWaste">0</span> kg</div>
+                <div class="impact-stat-label" data-i18n="lblWaste">Rác thải thu gom</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🏘️</div>
+                <div class="impact-stat-value" id="impactPersonalBusinesses">0</div>
+                <div class="impact-stat-label" data-i18n="lblLocalBiz">Doanh nghiệp địa phương hỗ trợ</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🎨</div>
+                <div class="impact-stat-value" id="impactPersonalCrafts">0</div>
+                <div class="impact-stat-label" data-i18n="lblCraftExp">Trải nghiệm làng nghề</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="communityImpactPanel" class="impact-panel">
+            <div class="impact-metrics-grid">
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🧳</div>
+                <div class="impact-stat-value">120</div>
+                <div class="impact-stat-label" data-i18n="commTravelers">Du khách tham gia (1 tháng)</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🏘️</div>
+                <div class="impact-stat-value">35</div>
+                <div class="impact-stat-label" data-i18n="commBusinesses">Doanh nghiệp địa phương hỗ trợ</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">♻️</div>
+                <div class="impact-stat-value">42 kg</div>
+                <div class="impact-stat-label" data-i18n="commWaste">Rác thải thu gom</div>
+              </div>
+              <div class="impact-stat-card">
+                <div class="impact-stat-icon">🏮</div>
+                <div class="impact-stat-value">85</div>
+                <div class="impact-stat-label" data-i18n="commCultural">Hoạt động văn hóa hoàn thành</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 8: ADMIN DASHBOARD (ADMIN ONLY)
+             ================================================================ -->
+        <section class="page-view" id="view-admin">
+          <div class="admin-header-bar">
+            <div>
+              <span class="eyebrow" data-i18n="eyebrowAdmin">HỆ THỐNG QUẢN TRỊ GREENLOOP</span>
+              <h1 class="page-heading">🛡️ <span data-i18n="navAdmin">Bảng quản trị</span></h1>
+              <p class="page-subheading" data-i18n="adminSub">Duyệt ảnh minh chứng của Người dùng, quản lý địa điểm và tạo mã QR dùng thực tế.</p>
+            </div>
+            <div class="admin-tab-switcher">
+              <button class="admin-tab-btn active" data-admin-tab="verifications">
+                ✅ <span data-i18n="adminTabVerify">Duyệt minh chứng</span> <span class="tab-pill-count" id="adminPendingBadge">0</span>
+              </button>
+              <button class="admin-tab-btn" data-admin-tab="trails">⛰️ <span data-i18n="adminTabLocations">Quản lý địa điểm</span></button>
+              <button class="admin-tab-btn" data-admin-tab="qrcodes">📲 <span data-i18n="adminTabQr">Tạo & Quản lý QR</span></button>
+            </div>
+          </div>
+
+          <div class="admin-kpi-grid" id="adminKpiGrid"></div>
+
+          <!-- TAB 1: VERIFICATION QUEUE -->
+          <div class="admin-panel active" id="admin-panel-verifications">
+            <div class="surface-card">
+              <div class="panel-toolbar">
+                <h3 data-i18n="adminQueueTitle">Danh sách ảnh minh chứng người dùng gửi lên</h3>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <div class="chip-row">
+                    <button class="filter-chip active" data-sub-source="all" data-i18n="srcAll">Tất cả nguồn</button>
+                    <button class="filter-chip" data-sub-source="trail" data-i18n="srcTrails">⛰️ Cung đường xanh</button>
+                    <button class="filter-chip" data-sub-source="action" data-i18n="srcActions">🍃 Hành động xanh</button>
+                  </div>
+                  <div class="chip-row">
+                    <button class="filter-chip active" data-sub-filter="all" data-i18n="fltAll">Tất cả</button>
+                    <button class="filter-chip" data-sub-filter="pending" data-i18n="statusPending">⏳ Chờ xác nhận</button>
+                    <button class="filter-chip" data-sub-filter="approved" data-i18n="statusApproved">✅ Xác nhận đã tham gia</button>
+                    <button class="filter-chip" data-sub-filter="rejected" data-i18n="statusRejected">❌ Cần chụp lại</button>
+                  </div>
+                </div>
+              </div>
+              <div id="adminSubmissionsList" class="admin-submissions-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: LOCATIONS CRUD -->
+          <div class="admin-panel" id="admin-panel-trails">
+            <div class="surface-card">
+              <div class="panel-toolbar">
+                <h3 data-i18n="adminLocationsTitle">Quản lý Địa điểm & Hoạt động</h3>
+                <button class="btn-cta-primary btn-sm" id="openCreateTrailBtn" data-i18n="btnAddLocation">+ Thêm địa điểm mới</button>
+              </div>
+              <div id="adminTrailsTable" class="admin-trails-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: AUTO QR GENERATOR -->
+          <div class="admin-panel" id="admin-panel-qrcodes">
+            <div class="qr-admin-grid">
+              <div class="surface-card">
+                <h3 class="card-title" style="margin-bottom:6px;" data-i18n="qrGenTitle">Tự động tạo mã QR thực địa</h3>
+                <p class="muted-text" style="margin-bottom:10px;">
+                  <span data-i18n="lblQrDomain">Tên miền QR:</span> <code id="currentDomainLabel"></code>
+                </p>
+                <div id="localhostQrWarning" class="warning-banner hidden" data-i18n="localhostWarn">
+                  ⚠️ Bạn đang chạy cục bộ. Khi triển khai lên Vercel/Netlify (hoặc đặt biến PUBLIC_APP_URL), mã QR sẽ tự động dùng tên miền HTTPS thật để quét trên mọi điện thoại 24/7.
+                </div>
+                <form id="adminQrCreateForm" class="stacked-form">
+                  <div class="form-field">
+                    <label for="qrTypeSelect" data-i18n="lblQrType">Loại mã QR</label>
+                    <select id="qrTypeSelect">
+                      <option value="web_access" data-i18n="optQrWeb">🌐 Mã QR truy cập trang chủ</option>
+                      <option value="trail_checkin" selected data-i18n="optQrIn">🟢 Mã QR Check-in địa điểm</option>
+                      <option value="trail_checkout" data-i18n="optQrOut">🏁 Mã QR Check-out hoàn thành</option>
+                      <option value="action_checkin" data-i18n="optQrAct">🍃 Mã QR Hành động xanh</option>
+                    </select>
+                  </div>
+                  <div class="form-field" id="qrTrailSelectWrap">
+                    <label for="qrTrailSelect" data-i18n="lblSelectLocation">Chọn địa điểm</label>
+                    <select id="qrTrailSelect"></select>
+                  </div>
+                  <div class="form-field hidden" id="qrActionSelectWrap">
+                    <label for="qrActionSelect" data-i18n="lblSelectAction">Chọn hoạt động xanh</label>
+                    <select id="qrActionSelect"></select>
+                  </div>
+                  <div class="form-field">
+                    <label for="qrPlacementInput" data-i18n="lblQrPlacement">Vị trí đặt mã QR</label>
+                    <input type="text" id="qrPlacementInput" value="Điểm bắt đầu & Bảng thông tin" required />
+                    <div class="preset-tags-row">
+                      <button type="button" class="mini-tag-btn" data-placement-vi="Điểm bắt đầu" data-placement-en="Starting Point" data-i18n="plStart">Điểm bắt đầu</button>
+                      <button type="button" class="mini-tag-btn" data-placement-vi="Bảng thông tin" data-placement-en="Information Board" data-i18n="plBoard">Bảng thông tin</button>
+                      <button type="button" class="mini-tag-btn" data-placement-vi="Hộ chiếu xanh in giấy" data-placement-en="Printed Green Passport" data-i18n="plPassport">Hộ chiếu giấy</button>
+                      <button type="button" class="mini-tag-btn" data-placement-vi="Ấn phẩm / Áp phích" data-placement-en="Brochure / Poster" data-i18n="plPoster">Ấn phẩm / Áp phích</button>
+                      <button type="button" class="mini-tag-btn" data-placement-vi="Điểm đối tác địa phương" data-placement-en="Local Partner Spot" data-i18n="plPartner">Điểm đối tác</button>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-cta-primary full-width btn-sm" data-i18n="btnCreateQr">✨ Tự động tạo & Lưu mã QR</button>
+                </form>
+              </div>
+
+              <div class="surface-card qr-preview-shell">
+                <div class="qr-poster-card" id="printableQrCard">
+                  <div class="qr-poster-header">
+                    <span>🌿 GREENLOOP • KHÁNH HÒA</span>
+                    <span class="qr-poster-type" id="qrPreviewTypeBadge">CHECK-IN</span>
+                  </div>
+                  <h4 class="qr-poster-title" id="qrPreviewTitle">—</h4>
+                  <p class="qr-poster-place" id="qrPreviewPlacement">—</p>
+                  <div class="qr-canvas-frame" id="qrPreviewMount"></div>
+                  <div class="qr-poster-url" id="qrPreviewUrl"></div>
+                  <div class="qr-poster-footer" data-i18n="qrPosterFooter">Quét bằng máy ảnh điện thoại để mở GREENLOOP</div>
+                </div>
+                <div class="qr-export-actions">
+                  <button class="btn-cta-primary btn-sm" id="downloadQrPngBtn" data-i18n="btnDownloadPng">⬇️ Tải PNG</button>
+                  <button class="btn-outline-sm" id="downloadQrSvgBtn" data-i18n="btnDownloadSvg">⬇️ Tải SVG</button>
+                  <button class="btn-cta-sand btn-sm" id="printQrBtn" data-i18n="btnPrintQr">🖨️ In mã QR</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card" style="margin-top:18px;">
+              <h3 class="card-title" style="margin-bottom:12px;" data-i18n="savedQrListTitle">Danh sách mã QR đã tạo</h3>
+              <div id="adminQrListContainer" class="qr-saved-grid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE STICKY BOTTOM NAV -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="mob-nav-btn active" data-nav="home"><span>🏡</span><small data-i18n="mobHome">Trang chủ</small></button>
+    <button class="mob-nav-btn user-section-nav" data-nav="passport"><span>🛂</span><small data-i18n="mobPassport">Hộ chiếu</small></button>
+    <button class="mob-nav-btn" data-nav="trails"><span>⛰️</span><small data-i18n="mobTrails">Địa điểm</small></button>
+    <button class="mob-nav-btn scan-fab user-only-scan" id="mobScanQrBtn"><span>📷</span><small>QR</small></button>
+    <button class="mob-nav-btn" data-nav="actions"><span>🍃</span><small data-i18n="mobActions">Hoạt động</small></button>
+    <button class="mob-nav-btn admin-only hidden" data-nav="admin"><span>🛡️</span><small data-i18n="mobAdmin">Quản trị</small></button>
+  </nav>
+
+  <!-- ======================================================================
+       MODAL 1: LOGIN / REGISTER / FORGOT PASSWORD (LOGO + USERS | ADMIN)
+       ====================================================================== -->
+  <div class="modal-backdrop" id="authModal" aria-hidden="true">
+    <div class="modal-box auth-modal-box">
+      <button class="modal-close" data-close-modal="authModal">✕</button>
+
+      <div class="auth-header">
+        <img src="/logo.png" alt="GREENLOOP" class="auth-logo-img" />
+        <h2 class="auth-welcome-title" data-i18n="authWelcome">Chào mừng đến với GREENLOOP!</h2>
+        <p class="muted-text" data-i18n="authSubtitle">Đăng nhập để lưu hành trình xanh và nhận dấu mộc xác nhận</p>
+      </div>
+
+      <div id="authLoginPanel">
+        <div class="auth-role-segmented" role="tablist">
+          <button type="button" class="auth-role-btn active" data-login-role="participant" data-i18n="tabUsers">Người dùng (Users)</button>
+          <button type="button" class="auth-role-btn" data-login-role="admin" data-i18n="tabAdmin">Quản trị (Admin)</button>
+        </div>
+
+        <div class="auth-role-hint" id="authRoleHint"></div>
+
+        <form id="loginForm" class="stacked-form">
+          <div class="form-field">
+            <label for="loginCodeId" id="loginCodeIdLabel">User ID</label>
+            <input type="text" id="loginCodeId" autocomplete="off" />
+          </div>
+          <div class="form-field">
+            <label for="loginIdentifier" data-i18n="lblAccountName">Tên tài khoản</label>
+            <input type="text" id="loginIdentifier" required data-i18n-placeholder="phEmailOrPhone" placeholder="Email hoặc số điện thoại" autocomplete="username" />
+          </div>
+          <div class="form-field">
+            <label for="loginPassword" data-i18n="lblPassword">Mật khẩu</label>
+            <div class="password-input-wrap">
+              <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password" />
+              <button type="button" class="eye-toggle-btn" data-toggle-pw="loginPassword" aria-label="Toggle password">👁️</button>
+            </div>
+          </div>
+
+          <div class="auth-helper-row">
+            <button type="button" class="btn-text-link" id="openForgotPwBtn" data-i18n="btnForgotPw">Quên mật khẩu?</button>
+            <button type="button" class="btn-text-link" id="openRegisterModeBtn" data-i18n="btnCreateAccount">Đăng ký tài khoản mới</button>
+          </div>
+          <button type="submit" class="btn-cta-primary full-width" data-i18n="btnLogin">Đăng nhập</button>
+        </form>
+      </div>
+
+      <div id="authRegisterPanel" class="hidden">
+        <form id="registerForm" class="stacked-form">
+          <div class="form-field">
+            <label for="regName" data-i18n="lblDisplayName">Tên hiển thị (Họ và tên) *</label>
+            <input type="text" id="regName" required />
+          </div>
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label for="regUserId" data-i18n="lblRegUserId">Mã người dùng (tùy chọn)</label>
+              <input type="text" id="regUserId" placeholder="GP002" />
+            </div>
+            <div class="form-field">
+              <label for="regPhone" data-i18n="lblPhone">Số điện thoại</label>
+              <input type="tel" id="regPhone" placeholder="09xxxxxxxx" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="regEmail" data-i18n="lblEmailRequired">Gmail đăng ký *</label>
+            <input type="email" id="regEmail" required placeholder="tenban@gmail.com" />
+          </div>
+          <div class="form-field">
+            <label for="regPassword" data-i18n="lblPasswordRequired">Mật khẩu *</label>
+            <div class="password-input-wrap">
+              <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="eye-toggle-btn" data-toggle-pw="regPassword" aria-label="Toggle password">👁️</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-cta-primary full-width" data-i18n="btnSubmitRegister">Tạo tài khoản & Cấp Hộ chiếu xanh</button>
+          <div style="text-align:center;">
+            <button type="button" class="btn-text-link" id="backToLoginFromRegBtn" data-i18n="btnBackToLogin">← Quay lại Đăng nhập</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="authForgotPanel" class="hidden">
+        <form id="forgotSendOtpForm" class="stacked-form">
+          <div class="form-field">
+            <label for="forgotEmailInput" data-i18n="lblRegisteredGmail">Nhập Gmail đã đăng ký</label>
+            <input type="email" id="forgotEmailInput" required placeholder="tenban@gmail.com" />
+          </div>
+          <button type="submit" class="btn-cta-sand full-width" id="sendOtpSubmitBtn" data-i18n="btnSendOtp">Gửi mã xác nhận (OTP) về Gmail</button>
+        </form>
+        <form id="forgotResetForm" class="stacked-form hidden" style="margin-top:12px;">
+          <div class="form-field">
+            <label for="resetOtpInput" data-i18n="lblOtpCode">Mã xác nhận 6 chữ số (từ Gmail)</label>
+            <input type="text" id="resetOtpInput" required maxlength="6" placeholder="123456" style="letter-spacing:4px; font-weight:800; text-align:center;" />
+          </div>
+          <div class="form-field">
+            <label for="resetNewPassword" data-i18n="lblNewPassword">Mật khẩu mới</label>
+            <div class="password-input-wrap">
+              <input type="password" id="resetNewPassword" required minlength="6" />
+              <button type="button" class="eye-toggle-btn" data-toggle-pw="resetNewPassword" aria-label="Toggle password">👁️</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-cta-primary full-width" data-i18n="btnConfirmResetPw">Xác nhận & Đổi mật khẩu</button>
+        </form>
+        <div style="text-align:center; margin-top:12px;">
+          <button type="button" class="btn-text-link" id="backToLoginFromForgotBtn" data-i18n="btnBackToLogin">← Quay lại Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: LIVE CHECK-IN CAMERA CAPTURE MODAL (REAL CAMERA VIEWFINDER!)
+       ====================================================================== -->
+  <div class="modal-backdrop" id="liveCameraModal" aria-hidden="true">
+    <div class="modal-box camera-modal-box">
+      <button class="modal-close" data-close-modal="liveCameraModal">✕</button>
+      <div class="camera-modal-head">
+        <span class="eyebrow" data-i18n="eyebrowLiveCam">CHỤP ẢNH CHECK-IN TRỰC TIẾP</span>
+        <h3 id="liveCamActivityTitle">—</h3>
+        <small id="liveCamMetaLine" class="muted-text"></small>
+      </div>
+
+      <div class="camera-viewport-wrap">
+        <video id="liveCamVideo" autoplay playsinline muted class="live-cam-video"></video>
+        <img id="liveCamPreviewImg" class="live-cam-preview hidden" alt="Captured check-in" />
+        <canvas id="liveCamCanvas" class="hidden"></canvas>
+        <div id="liveCamErrorBox" class="camera-fallback-box hidden"></div>
+      </div>
+
+      <div class="camera-controls-bar" id="liveCamCaptureControls">
+        <button type="button" class="btn-outline-sm" id="flipCameraBtn">🔄 <span data-i18n="btnFlipCam">Đổi camera</span></button>
+        <button type="button" class="btn-cta-primary" id="shutterCaptureBtn">📸 <span data-i18n="btnTakePhoto">Chụp ảnh check-in</span></button>
+      </div>
+
+      <div class="camera-controls-bar hidden" id="liveCamConfirmControls">
+        <button type="button" class="btn-outline-sm" id="retakePhotoBtn">🔄 <span data-i18n="btnRetake">Chụp lại</span></button>
+        <button type="button" class="btn-cta-sand" id="submitCapturedPhotoBtn">✅ <span data-i18n="btnSubmitCaptured">Gửi ảnh check-in</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PASSPORT QR -->
+  <div class="modal-backdrop" id="passportModal" aria-hidden="true">
+    <div class="modal-box" style="text-align:center;">
+      <button class="modal-close" data-close-modal="passportModal">✕</button>
+      <span class="eyebrow" data-i18n="lblPassportCard">HỘ CHIẾU XANH ĐIỆN TỬ</span>
+      <h2 style="margin-bottom:6px;" data-i18n="navPassport">Hộ chiếu của tôi</h2>
+      <p class="muted-text" style="margin-bottom:14px;" data-i18n="passportQrDesc">Đưa mã QR cá nhân này cho Hướng dẫn viên hoặc quét tại trạm kiểm tra.</p>
+      <div class="qr-canvas-frame" id="passportQrSvgContainer" style="margin:0 auto 14px; max-width:210px;"></div>
+      <div class="passport-holder-details">
+        <div class="holder-row"><span data-i18n="lblUserCode">Mã định danh</span><strong class="mono-id" id="modalPassportId">—</strong></div>
+        <div class="holder-row"><span data-i18n="lblTraveler">Tên người dùng</span><strong id="modalTravelerName">—</strong></div>
+        <div class="holder-row"><span data-i18n="lblLevel">Cấp độ xanh</span><strong id="modalLevelText">—</strong></div>
+        <div class="holder-row"><span data-i18n="lblAvailableGp">Điểm khả dụng</span><strong style="color:var(--forest-dark);"><span id="modalPointsText">0</span> GP</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: NHA TRANG ROUTE MAP -->
+  <div class="modal-backdrop" id="mapModal" aria-hidden="true">
+    <div class="modal-box modal-lg">
+      <button class="modal-close" data-close-modal="mapModal">✕</button>
+      <span class="eyebrow">NHA TRANG – KHÁNH HÒA</span>
+      <h2 style="margin-bottom:12px;" data-i18n="btnRouteMap">Bản đồ tuyến Nha Trang</h2>
+      <svg viewBox="0 0 700 320" style="width:100%; border-radius:14px; border:1px solid var(--border);">
+        <rect width="700" height="320" fill="#d8f3dc"/>
+        <path d="M420 0 C400 90 440 170 410 260 C395 300 410 320 410 320 L700 320 L700 0 Z" fill="#90e0ef" fill-opacity="0.55"/>
+        <path d="M140 100 C210 105 245 155 305 155 C375 155 460 185 545 185 C575 185 585 120 578 80" fill="none" stroke="#123123" stroke-width="3.5" stroke-dasharray="8 6"/>
+        <circle cx="140" cy="100" r="16" fill="#123123"/><text x="140" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">1</text>
+        <text x="140" y="132" text-anchor="middle" fill="#123123" font-size="12" font-weight="700">Trường Sơn</text>
+        <circle cx="305" cy="155" r="16" fill="#2d6a4f"/><text x="305" y="160" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">2</text>
+        <text x="305" y="188" text-anchor="middle" fill="#123123" font-size="12" font-weight="700">Nha Trang</text>
+        <circle cx="545" cy="185" r="16" fill="#2d6a4f"/><text x="545" y="190" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3</text>
+        <text x="545" y="218" text-anchor="middle" fill="#123123" font-size="12" font-weight="700">Trí Nguyên</text>
+        <circle cx="578" cy="80" r="16" fill="#40916c"/><text x="578" y="85" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">4</text>
+        <text x="578" y="54" text-anchor="middle" fill="#123123" font-size="12" font-weight="700">Vịnh Nha Trang</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- MODAL 5: FULLSCREEN TRACKLOG -->
+  <div class="modal-backdrop fullscreen-modal" id="tracklogModal" aria-hidden="true">
+    <div class="tracklog-fs-shell">
+      <div class="tracklog-fs-header">
+        <div>
+          <strong id="fsTracklogTitle">GPS TRACKLOG</strong>
+          <small id="fsGpsStatus">📡 GPS...</small>
+        </div>
+        <div class="tracklog-fs-actions">
+          <button class="btn-outline-sm" id="fsToggleLayerBtn">🗺️ Topo / OSM</button>
+          <button class="btn-cta-sand btn-sm" id="fsLocateMeBtn">🎯 GPS</button>
+          <button class="btn-outline-sm" data-close-modal="tracklogModal">✕</button>
+        </div>
+      </div>
+      <div id="fsTracklogMap" class="fs-map-canvas"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: PHOTO LIGHTBOX -->
+  <div class="modal-backdrop" id="photoLightboxModal" aria-hidden="true">
+    <div class="modal-box lightbox-box">
+      <button class="modal-close" data-close-modal="photoLightboxModal">✕</button>
+      <div class="lightbox-img-wrap">
+        <img id="lightboxImg" src="" alt="Check-in photo" />
+        <div id="lightboxStampMount"></div>
+      </div>
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- MODAL 7: ADMIN LOCATION EDITOR -->
+  <div class="modal-backdrop" id="trailEditorModal" aria-hidden="true">
+    <div class="modal-box modal-lg">
+      <button class="modal-close" data-close-modal="trailEditorModal">✕</button>
+      <h2 id="trailEditorHeading" style="margin-bottom:14px;" data-i18n="btnAddLocation">Thêm địa điểm mới</h2>
+      <form id="trailEditorForm" class="stacked-form">
+        <input type="hidden" id="editTrailId" />
+        <div class="form-grid-2">
+          <div class="form-field"><label for="editTrailName" data-i18n="lblLocName">Tên địa điểm *</label><input type="text" id="editTrailName" required /></div>
+          <div class="form-field"><label for="editTrailLocation" data-i18n="lblLocPlace">Vị trí *</label><input type="text" id="editTrailLocation" required /></div>
+        </div>
+        <div class="form-field"><label for="editTrailTagline" data-i18n="lblLocTagline">Mô tả ngắn</label><input type="text" id="editTrailTagline" /></div>
+        <div class="form-grid-4">
+          <div class="form-field"><label for="editTrailDifficulty" data-i18n="lblDifficulty">Độ khó</label><select id="editTrailDifficulty"><option value="Easy">Easy</option><option value="Moderate" selected>Moderate</option><option value="Hard">Hard</option></select></div>
+          <div class="form-field"><label for="editTrailDistance" data-i18n="lblDistanceKm">Cự ly (km)</label><input type="number" step="0.1" id="editTrailDistance" value="5.0" /></div>
+          <div class="form-field"><label for="editTrailDurationText" data-i18n="lblDuration">Thời gian</label><input type="text" id="editTrailDurationText" value="2–3 giờ" /></div>
+          <div class="form-field"><label for="editTrailDurationCat" data-i18n="lblDurationCat">Nhóm thời gian</label><select id="editTrailDurationCat"><option value="Under 2 hours">Under 2 hours</option><option value="2–4 hours" selected>2–4 hours</option><option value="Over 4 hours">Over 4 hours</option></select></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-field"><label for="editTrailElevation" data-i18n="lblElevationM">Độ cao (m)</label><input type="number" id="editTrailElevation" value="300" /></div>
+          <div class="form-field"><label for="editTrailRating" data-i18n="lblRating">Đánh giá</label><input type="number" step="0.1" max="5" min="1" id="editTrailRating" value="4.8" /></div>
+          <div class="form-field"><label for="editTrailTypes" data-i18n="lblTrailType">Loại hình</label><input type="text" id="editTrailTypes" value="Mountain, Forest" /></div>
+        </div>
+        <div class="form-field"><label for="editTrailCover" data-i18n="lblCoverUrl">Ảnh bìa (URL)</label><input type="url" id="editTrailCover" /></div>
+        <div class="form-field"><label for="editTrailDirections" data-i18n="lblDirections">Hướng dẫn di chuyển</label><textarea id="editTrailDirections" rows="2"></textarea></div>
+        <div class="form-field"><label for="editTrailDescription" data-i18n="lblDesc">Mô tả chi tiết</label><textarea id="editTrailDescription" rows="3"></textarea></div>
+        <div class="form-actions-end">
+          <button type="button" class="btn-outline-sm" data-close-modal="trailEditorModal" data-i18n="btnCancel">Hủy</button>
+          <button type="submit" class="btn-cta-primary btn-sm" data-i18n="btnSaveLocation">💾 Lưu địa điểm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
